@@ -379,6 +379,11 @@ class Settings(BaseSettings):
                 )
             if not self.session_cookie_secure:
                 raise ValueError("SESSION_COOKIE_SECURE must be true in production")
+            # The signing keys that prove who someone is are fetched from here.
+            if not (self.oidc_metadata_url or "").startswith("https://"):
+                raise ValueError(
+                    "OIDC_METADATA_URL must be an https:// address in production"
+                )
         return self
 
 

@@ -157,6 +157,14 @@ def test_paging_follows_the_next_link_only_on_the_configured_host(graph):
     assert fetch_group_ids("t", base_url=elsewhere.base, timeout_seconds=2) == [HR_ID]
     assert len(elsewhere.requests) == 1  # the foreign link was never followed
 
+    # a host that merely starts with the configured address is another host
+    lookalike = graph()
+    lookalike.replies = [
+        {"value": [HR_ID], "@odata.nextLink": lookalike.base + ".evil.example/next"}
+    ]
+    assert fetch_group_ids("t", base_url=lookalike.base, timeout_seconds=2) == [HR_ID]
+    assert len(lookalike.requests) == 1
+
 
 def test_a_runaway_paging_loop_stops(graph):
     server = graph()

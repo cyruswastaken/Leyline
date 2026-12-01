@@ -4,11 +4,9 @@
 // checked separately and has no exceptions). Remove an entry as soon as a fix exists.
 import { spawnSync } from "node:child_process";
 
-const EXCEPTIONS = {
-  // picomatch <= 4.0.7 (newest release): ReDoS through crafted glob patterns. Reached only
-  // through vite, vitest and tinyglobby, which match globs written in this repository.
-  "GHSA-fc5q-39xc-vjpf": "picomatch ReDoS, no patched version, build tooling only",
-};
+// None today (2026-12-01: `npm audit` reports nothing). The format, for when one is needed:
+//   "GHSA-xxxx-xxxx-xxxx": "package, what it is, why it cannot be fixed yet, build tooling only",
+const EXCEPTIONS = {};
 
 const run = spawnSync("npm", ["audit", "--json"], {
   encoding: "utf8",

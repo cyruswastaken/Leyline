@@ -76,9 +76,12 @@ def fetch_group_ids(
         if not isinstance(values, list) or not all(isinstance(v, str) for v in values):
             raise GraphError("bad_response")
         ids.extend(values)
-        # Paging follows the next link only if it stays on the configured host.
+        # Paging follows the next link only if it stays under the configured address.
+        # The "/" matters: ".../v1.0.evil.example/" also starts with ".../v1.0".
         next_link = data.get("@odata.nextLink")
-        if isinstance(next_link, str) and next_link.startswith(base_url.rstrip("/")):
+        if isinstance(next_link, str) and next_link.startswith(
+            base_url.rstrip("/") + "/"
+        ):
             url, body = next_link, {"securityEnabledOnly": True}
         else:
             url = None

@@ -36,6 +36,12 @@ def test_a_complete_production_configuration_is_accepted():
         ({"oidc_client_id": None}, "OIDC_"),
         ({"oidc_client_secret": None}, "OIDC_"),
         ({"session_cookie_secure": False}, "SESSION_COOKIE_SECURE"),
+        (
+            {
+                "oidc_metadata_url": "http://idp.invalid/.well-known/openid-configuration"
+            },
+            "OIDC_METADATA_URL must be an https",
+        ),
         ({"database_url": None}, "DATABASE_URL"),
         ({"blob_connection_string": None}, "BLOB_CONNECTION_STRING"),
     ],

@@ -185,6 +185,14 @@ def test_callback_returns_to_the_page_the_user_wanted(app):
         "/\\evil.example",
         "evil",
         "javascript:alert(1)",
+        # browsers strip tabs and line breaks, leaving //evil.example
+        "/\t/evil.example",
+        "/\r/evil.example",
+        "/\n/evil.example",
+        "/ /evil.example",
+        "/\x0b/evil.example",
+        "/　/evil.example",
+        "/\x00/evil.example",
     ],
 )
 def test_open_redirects_are_ignored(app, target):
@@ -192,6 +200,26 @@ def test_open_redirects_are_ignored(app, target):
     client = app.test_client()
     client.get("/login", query_string={"next": target})
     response = client.get("/auth/callback?code=abc&state=fake")
+    assert response.headers["Location"] == "/"
+
+
+@pytest.mark.parametrize(
+    "target", ["/tickets", "/tickets?id=7f3e", "/admin/documents#top", "/a-b_c.d~e"]
+)
+def test_ordinary_return_addresses_still_work(app, target):
+    with_idp(app, token=good_token())
+    client = app.test_client()
+    client.get("/login", query_string={"next": target})
+    response = client.get("/auth/callback?code=abc&state=fake")
+    assert response.headers["Location"] == target
+
+
+def test_a_signed_in_visitor_is_not_sent_elsewhere_by_login(app):
+    with_idp(app, token=good_token())
+    client = app.test_client()
+    client.get("/login")
+    client.get("/auth/callback?code=abc&state=fake")
+    response = client.get("/login", query_string={"next": "/\t/evil.example"})
     assert response.headers["Location"] == "/"
 
 

@@ -43,10 +43,18 @@ def require_principal() -> Principal:
 
 
 def is_safe_redirect_target(target: str | None) -> bool:
-    """Only same-site relative paths; blocks open redirects."""
-    if not target or not target.startswith("/"):
+    """Only same-site relative paths; blocks open redirects.
+
+    Browsers drop tabs and line breaks from a URL and treat a backslash like a
+    slash, so ``/<tab>/evil.example`` would arrive as ``//evil.example`` (another
+    site). Any control character, whitespace or backslash is therefore refused,
+    not just the obvious ``//`` prefix.
+    """
+    if not target or not target.startswith("/") or target.startswith("//"):
         return False
-    return not (target.startswith("//") or "\\" in target or "\n" in target)
+    return not any(
+        char == "\\" or char.isspace() or not char.isprintable() for char in target
+    )
 
 
 def wants_html() -> bool:
