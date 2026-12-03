@@ -344,9 +344,33 @@ def test_retries_stop_after_the_attempt_limit(db, blobs, search):
     job = rows(db, IngestionJob)[0]
     version = version_of(db, result.document_id)
     assert (job.state, job.attempts, job.max_attempts) == ("failed", 3, 3)
-    assert "provider unavailable" in job.last_error
-    assert version.status == "failed" and "provider unavailable" in version.error
+    assert "RuntimeError" in job.last_error and "worker log" in job.last_error
+    assert version.status == "failed" and "RuntimeError" in version.error
     assert found(search, "zebracrossing") == set()
+
+
+def test_an_unexpected_failure_never_shows_its_text_to_administrators(
+    db, blobs, caplog
+):
+    """A database error quotes the values it was writing, which can be document
+    text; the stored message is shown on the admin page to people who may not read
+    the document. Only the kind of error is stored; the details go to the log."""
+    secret = RuntimeError("could not insert chunk 'zebracrossing restricted text'")
+    service = make_service(
+        db, blobs, FakeEmbedder(fail_times=1, error=secret), ingest_backoff_seconds=60
+    )
+    result = upload(service)
+
+    with caplog.at_level("ERROR", logger="leyline.ingestion.service"):
+        drain_with(service, db, make_settings(ingest_backoff_seconds=60))
+
+    job = rows(db, IngestionJob)[0]
+    version = version_of(db, result.document_id)
+    assert job.state == "queued"  # waiting to retry, so the failure is still on show
+    for stored in (job.last_error, version.error):
+        assert stored and "RuntimeError" in stored
+        assert "zebracrossing" not in stored
+    assert "zebracrossing" in caplog.text  # operators still see what happened
 
 
 def test_a_failed_job_waits_before_the_next_attempt(db, blobs):

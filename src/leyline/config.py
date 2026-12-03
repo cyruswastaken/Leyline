@@ -384,6 +384,17 @@ class Settings(BaseSettings):
                 raise ValueError(
                     "OIDC_METADATA_URL must be an https:// address in production"
                 )
+            # These calls carry an API key or the identity's token.
+            for name, url in (
+                ("LLM_BASE_URL", self.llm_base_url),
+                ("AZURE_OPENAI_ENDPOINT", self.azure_openai_endpoint),
+                ("EMBEDDING_BASE_URL", self.embedding_base_url),
+                ("RERANK_BASE_URL", self.rerank_base_url),
+            ):
+                if url and not url.startswith("https://"):
+                    raise ValueError(
+                        f"{name} must be an https:// address in production"
+                    )
         return self
 
 

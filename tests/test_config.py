@@ -42,6 +42,25 @@ def test_a_complete_production_configuration_is_accepted():
             },
             "OIDC_METADATA_URL must be an https",
         ),
+        (
+            {"azure_openai_endpoint": "http://models.invalid/"},
+            "AZURE_OPENAI_ENDPOINT must be an https",
+        ),
+        (
+            {"llm_base_url": "http://llm.invalid/v1", "llm_model": "m"},
+            "LLM_BASE_URL must be an https",
+        ),
+        (
+            {
+                "embedding_base_url": "http://embed.invalid/v1",
+                "embedding_model": "e",
+            },
+            "EMBEDDING_BASE_URL must be an https",
+        ),
+        (
+            {"rerank_base_url": "http://rerank.invalid"},
+            "RERANK_BASE_URL must be an https",
+        ),
         ({"database_url": None}, "DATABASE_URL"),
         ({"blob_connection_string": None}, "BLOB_CONNECTION_STRING"),
     ],
@@ -97,9 +116,9 @@ def test_credentials_are_secret_strings():
 
 def test_embeddings_are_optional_and_need_both_url_and_model():
     assert settings().embeddings_configured is False
-    assert settings(embedding_base_url="http://x/v1").embeddings_configured is False
+    assert settings(embedding_base_url="https://x/v1").embeddings_configured is False
     assert settings(embedding_model="m").embeddings_configured is False
-    both = settings(embedding_base_url="http://x/v1", embedding_model="m")
+    both = settings(embedding_base_url="https://x/v1", embedding_model="m")
     assert both.embeddings_configured is True
 
 

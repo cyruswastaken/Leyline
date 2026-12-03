@@ -8,6 +8,7 @@ the worker via the job queue.
 from __future__ import annotations
 
 import hashlib
+import logging
 import math
 import uuid
 from collections.abc import Sequence
@@ -40,6 +41,8 @@ from leyline.ingestion.validation import safe_filename, validate_groups, validat
 from leyline.ports.blob import BlobNotFoundError, BlobStore
 from leyline.ports.embeddings import Embedder
 from leyline.services import audit
+
+log = logging.getLogger(__name__)
 
 _KIND_BY_CONTENT_TYPE: dict[str, Kind] = {v: k for k, v in CONTENT_TYPES.items()}
 _ACTIVE_VERSION_STATUSES = ("pending", "processing", "indexed")
@@ -460,7 +463,16 @@ class IngestionService:
         except BlobNotFoundError:
             return self._record_failure(job, "The stored file is missing.", retry=False)
         except Exception as exc:
-            message = f"{type(exc).__name__}: {exc}"
+            # The full error goes to the worker's log only. The text of an unexpected
+            # error can quote what was being written (a database error echoes its
+            # values, including chunk text) and internal addresses, and the stored
+            # message is shown on the admin page to people who may not read the
+            # document. They get the error's kind and where to look.
+            log.exception("ingestion job %s failed", job.id)
+            message = (
+                f"Indexing failed unexpectedly ({type(exc).__name__}); it will be "
+                "retried. Details are in the worker log."
+            )
             return self._record_failure(job, message, retry=True)
 
     def _ingest(self, job: jobs.ClaimedJob) -> str:

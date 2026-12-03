@@ -265,7 +265,15 @@ def _failed_documents(service: IngestionService) -> list[str]:
         # "indexed"); the failure is recorded on the job.
         job_failed = latest.job is not None and latest.job.state == "failed"
         if latest.status == "failed" or job_failed:
-            reason = latest.error or (latest.job.last_error if latest.job else "")
+            reason = latest.error or (latest.job.last_error if latest.job else "") or ""
+            # The stored reason names only the kind of error (its text can quote
+            # document text, and admins see it), so explain the one we expect here.
+            if MissingEmbeddingError.__name__ in reason:
+                reason += (
+                    " A text is not in the embedding cache: re-record it with "
+                    "python -m leyline.evals --index hybrid --seed --reindex "
+                    "--record-embeddings evals/embeddings.json"
+                )
             problems.append(f"{info.title}: {reason}")
     return problems
 
