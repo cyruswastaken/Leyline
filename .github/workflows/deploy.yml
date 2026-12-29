@@ -92,7 +92,7 @@ jobs:
           fetch-depth: 0 # the migration check compares with the commit that is live
 
       - name: Sign in to Azure (OIDC, no stored secret)
-        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
